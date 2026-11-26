@@ -43,7 +43,7 @@ VENDOR_PRESETS: list[str] = [
 ]
 
 st.set_page_config(
-    page_title="SOC Threat Dashboard",
+    page_title="Painel SOC de Ameaças",
     page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -105,20 +105,20 @@ def bootstrap_data(db: DatabaseManager, manager: CollectorManager) -> None:
 def render_sidebar(manager: CollectorManager) -> tuple[list[str], list[str], list[str]]:
     """Render sidebar controls, mode badge, filters, and manual sync button."""
     with st.sidebar:
-        st.title("🛡️ SOC Controls")
+        st.title("🛡️ Controles SOC")
 
         if settings.demo_mode:
             st.markdown(
                 '<div class="mode-badge mode-demo">● DEMO MODE</div>',
                 unsafe_allow_html=True,
             )
-            st.caption("Using simulated Entra ID, AWS, Endpoint & VPN alerts + live CISA KEV.")
+            st.caption("Usando alertas simulados (Entra ID, AWS, Endpoint e VPN) + feed real da CISA KEV.")
         else:
             st.markdown(
                 '<div class="mode-badge mode-live">● LIVE MODE</div>',
                 unsafe_allow_html=True,
             )
-            st.caption("Connected to configured LIVE API adapters + live CISA KEV.")
+            st.caption("Conectado aos adaptadores LIVE configurados + feed real da CISA KEV.")
 
         if st.button("🔄 Atualizar Feeds / Sincronizar", use_container_width=True, type="primary"):
             with st.spinner("Sincronizando alertas e feed oficial da CISA KEV..."):
@@ -378,9 +378,9 @@ def main() -> None:
     db, manager = get_services()
     bootstrap_data(db, manager)
 
-    st.title("🛡️ SOC Threat & Vulnerability Monitoring Dashboard")
+    st.title("🛡️ Painel SOC de Monitoramento de Ameaças e Vulnerabilidades")
     st.caption(
-        "Unified SecOps console normalizing multi-source security alerts with live CISA KEV threat intelligence."
+        "Console unificado de SecOps normalizando alertas de múltiplas fontes com inteligência de ameaças real da CISA KEV."
     )
 
     sources, severities, statuses = render_sidebar(manager)

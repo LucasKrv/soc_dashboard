@@ -1,74 +1,74 @@
-# SOC Threat & Vulnerability Monitoring Dashboard
+# Painel de Monitoramento de Vulnerabilidades e Ameaças para SOC
 
-A modular **Blue Team / SecOps** monitoring dashboard built with **Python, Streamlit, Plotly, SQLite, and Docker**. It normalizes security alerts from multiple telemetry sources using the **Adapter Pattern** (`DEMO_MODE` vs. `LIVE_MODE`) and integrates directly with the official **CISA Known Exploited Vulnerabilities (KEV)** JSON feed with local SQLite caching and graceful offline fallback.
-
----
-
-## Key Features
-
-- **Adapter Pattern Architecture (`DEMO_MODE` toggle):**
-  - `DEMO_MODE=true` (default): generates realistic synthetic alerts across **Entra ID (M365)**, **AWS**, **Endpoints (EDR/AV)**, and **VPN/Firewall**.
-  - `DEMO_MODE=false`: activates modular live connector stubs reading credentials from `.env`, ready for production API integration.
-- **Real-Time Threat Intelligence (CISA KEV):**
-  - Consumes the official CISA KEV JSON catalog (`known_exploited_vulnerabilities.json`), caches entries in SQLite, and falls back gracefully when offline.
-- **Dark-Mode SOC Interface (Streamlit + Plotly):**
-  - Top-level KPI cards (Open Alerts, Critical Alerts, Active CISA KEV CVEs, Impacted Assets).
-  - Interactive severity distribution and incident timeline charts.
-  - Editable alert triage queue (`Open` → `Investigating` → `Resolved`) persisted directly to SQLite.
-  - One-click **CSV** and **JSON** export for filtered incident reports.
-- **Container-Ready:**
-  - Slim Python 3.11 Docker image and `docker-compose.yml` with persistent SQLite volume.
+Um painel modular de **Blue Team / SecOps** construído com **Python, Streamlit, Plotly, SQLite e Docker**. O projeto normaliza alertas de segurança de múltiplas fontes usando o **Padrão de Conectores (Adapter Pattern)** controlado por `DEMO_MODE` e integra diretamente com o feed JSON oficial da **CISA Known Exploited Vulnerabilities (KEV)**, com cache local em SQLite e fallback gracioso caso não haja conexão.
 
 ---
 
-## Architecture
+## Principais Funcionalidades
+
+- **Arquitetura em Padrão de Conectores (`DEMO_MODE`):**
+  - `DEMO_MODE=true` (padrão para portfólio/demonstração): gera alertas simulados realistas de **Entra ID (M365)**, **AWS**, **Endpoints (EDR/Antivírus)** e **VPN/Firewall**.
+  - `DEMO_MODE=false`: ativa os conectores modulares (stubs prontos lendo credenciais via `.env`) para futuras integrações reais via API.
+- **Threat Intelligence em Tempo Real (CISA KEV):**
+  - Consome o catálogo JSON público oficial da CISA KEV (`known_exploited_vulnerabilities.json`), armazena em cache no SQLite e aplica fallback automático em modo offline.
+- **Interface SOC em Dark Mode (Streamlit + Plotly):**
+  - 4 KPI Cards no topo (Alertas Abertos, Alertas Críticos, CVEs Ativas CISA KEV e Ativos Impactados).
+  - Gráficos interativos de distribuição por severidade e linha do tempo de incidentes por origem.
+  - Fila de triagem interativa (`Open` → `Investigating` → `Resolved`) com salvamento direto no SQLite.
+  - Exportação do relatório filtrado em **CSV** e **JSON** com um clique.
+- **Pronto para Container (Docker):**
+  - `Dockerfile` otimizado (`python:3.11-slim`) e `docker-compose.yml` expondo a porta `8501` com volume persistente para o banco SQLite.
+
+---
+
+## Arquitetura
 
 ```mermaid
 flowchart LR
-    subgraph Sources ["Telemetry & Threat Intel Sources"]
-        MOCK["Mock Generator<br/>(DEMO_MODE=true)"]
-        LIVE["Live Connectors<br/>Entra ID · AWS · EDR · VPN<br/>(DEMO_MODE=false)"]
-        CISA["CISA KEV Official<br/>JSON Feed (HTTPS)"]
+    subgraph Fontes ["Fontes de Telemetria e Threat Intel"]
+        MOCK["Gerador Simulado<br/>(DEMO_MODE=true)"]
+        LIVE["Conectores Reais<br/>Entra ID · AWS · EDR · VPN<br/>(DEMO_MODE=false)"]
+        CISA["Feed Oficial CISA KEV<br/>JSON (HTTPS)"]
     end
 
-    subgraph Core ["Collector & Normalization Layer"]
+    subgraph Core ["Camada de Coleta e Normalização"]
         MGR["CollectorManager<br/>(Adapter Pattern)"]
-        NORM["Normalized Data Contracts<br/>(Alert & CisaKevVulnerability)"]
+        NORM["Contrato Único de Dados<br/>(Alert & CisaKevVulnerability)"]
     end
 
-    subgraph Storage ["Persistence"]
+    subgraph Persistencia ["Armazenamento"]
         DB[("SQLite<br/>alerts · cisa_kev")]
     end
 
-    subgraph UI ["Presentation Layer"]
-        APP["Streamlit SOC Dashboard<br/>Plotly · Triage · CSV/JSON Export"]
+    subgraph UI ["Interface SOC"]
+        APP["Dashboard Streamlit<br/>Plotly · Triagem · Exportação CSV/JSON"]
     end
 
     MOCK --> MGR
     LIVE --> MGR
     CISA --> MGR
     MGR --> NORM --> DB --> APP
-    APP -- "Status Updates & Manual Sync" --> DB
+    APP -- "Atualização de Status e Sincronização" --> DB
 ```
 
 ---
 
-## Quick Start
+## Como Executar
 
-### Option 1: Docker Compose (Recommended)
+### Opção 1: Docker Compose (Recomendado)
 
-1. Copy the environment template:
+1. Copie o arquivo de variáveis de ambiente:
    ```bash
    cp .env.example .env
    ```
-2. Build and start the container:
+2. Suba o container:
    ```bash
    docker compose up --build -d
    ```
-3. Open the dashboard in your browser at:
+3. Acesse o painel no navegador:
    `http://localhost:8501`
 
-### Option 2: Run Locally (Python 3.11+)
+### Opção 2: Execução Local (Python 3.11+)
 
 ```bash
 python -m venv .venv
@@ -84,7 +84,7 @@ streamlit run app.py
 
 ---
 
-## Running Tests
+## Executando os Testes
 
 ```bash
 pytest -v
@@ -92,36 +92,36 @@ pytest -v
 
 ---
 
-## Plugging in Real LIVE Connectors
+## Como Plugar Conectores Reais (Modo LIVE)
 
-When transitioning from portfolio/demo mode to a real environment:
+Para conectar o painel a um ambiente real de produção:
 
-1. Set `DEMO_MODE=false` in `.env` and populate the corresponding **read-only** API credentials (`ENTRA_*`, `AWS_*`, `EDR_*`, `FIREWALL_*`).
-2. Implement the `collect()` method in the target adapter inside `src/collectors/manager.py` (e.g., `EntraIDCollector`, `AWSCollector`, `EndpointCollector`, `VPNFirewallCollector`).
-3. Map each vendor's raw JSON payload to the unified `Alert` dataclass (`id`, `timestamp`, `source`, `severity`, `title`, `description`, `asset`, `status`).
-4. The `CollectorManager`, SQLite layer, and Streamlit UI will automatically ingest, store, visualize, and export the live alerts without any UI changes.
+1. Defina `DEMO_MODE=false` no arquivo `.env` e preencha as credenciais **somente leitura (Read-Only)** das fontes desejadas (`ENTRA_*`, `AWS_*`, `EDR_*`, `FIREWALL_*`).
+2. Implemente o método `collect()` no adaptador correspondente em `src/collectors/manager.py` (`EntraIDCollector`, `AWSCollector`, `EndpointCollector` ou `VPNFirewallCollector`).
+3. Converta o JSON retornado pela API do fornecedor para o contrato único `Alert` (`id`, `timestamp`, `source`, `severity`, `title`, `description`, `asset`, `status`).
+4. O `CollectorManager`, o banco SQLite e o painel Streamlit passarão a ingerir, exibir, filtrar e exportar os alertas reais automaticamente, sem precisar alterar a interface.
 
 ---
 
-## Project Structure
+## Estrutura do Projeto
 
 ```text
 soc-threat-dashboard/
 ├── .streamlit/
-│   └── config.toml                # SOC dark mode theme
+│   └── config.toml                # Tema escuro (Dark Mode SOC)
 ├── src/
 │   ├── __init__.py
-│   ├── config.py                  # Environment variables (.env) and Settings
-│   ├── database.py                # SQLite schema & CRUD (alerts, cisa_kev)
-│   ├── models.py                  # Normalized Alert & CisaKevVulnerability contracts
+│   ├── config.py                  # Carregamento de variáveis de ambiente (.env)
+│   ├── database.py                # Gerenciamento SQLite (tabelas: alerts, cisa_kev)
+│   ├── models.py                  # Contrato único de dados (Alert e CisaKevVulnerability)
 │   └── collectors/
 │       ├── __init__.py
-│       ├── cisa_kev.py            # Live CISA KEV JSON collector with SQLite cache
-│       ├── mock_generator.py      # Realistic synthetic SOC alert generator
-│       └── manager.py             # Adapter Pattern orchestrator (DEMO vs. LIVE)
+│       ├── cisa_kev.py            # Integração real com a API JSON da CISA KEV
+│       ├── mock_generator.py      # Gerador de alertas realistas (Entra ID, AWS, Endpoints, VPN)
+│       └── manager.py             # Orquestrador (Adapter Pattern: DEMO vs. LIVE)
 ├── tests/
-│   └── test_collectors.py         # Pytest unit test suite
-├── app.py                         # Streamlit SOC dashboard
+│   └── test_collectors.py         # Testes unitários com pytest
+├── app.py                         # Aplicação Streamlit (Dashboard SOC)
 ├── Dockerfile
 ├── docker-compose.yml
 ├── requirements.txt
