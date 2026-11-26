@@ -1,0 +1,19 @@
+services:
+  soc-dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: soc-threat-dashboard
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    environment:
+      - DEMO_MODE=${DEMO_MODE:-true}
+      - DATABASE_PATH=/app/data/soc_dashboard.db
+    volumes:
+      - soc_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  soc_data:
